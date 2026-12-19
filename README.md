@@ -89,7 +89,7 @@ Extra optional modules (`host`, `swap`, `display`, `de`, `temperature`, `loadavg
 ## Install
 
 ```bash
-git clone https://github.com/palma-ipa/Fetchy.git
+git clone https://github.com/larpingpalma/Fetchy.git
 cd Fetchy
 cargo build --release
 ```
