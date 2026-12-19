@@ -1,0 +1,36 @@
+# Example Fetchy Configuration (copy to ~/.config/fetchy/config.toml or run `fetchy --init-config`)
+
+[general]
+live_reload = true
+show_icons = false
+color_mode = "auto"
+
+[animation]
+mode = "loop"
+fps = 120
+speed = 1.0
+live_stats = true
+live_stats_interval_ms = 1000
+leave_final_frame = true
+exit_hint = false
+interactive_controls = true
+
+[layout]
+position = "left"
+gap = 3
+padding = [0, 0]
+margin = [1, 2]
+vertical_align = "center"
+separator = "  "
+columns = 1
+
+[border]
+style = "none"
+target = "none"
+divider = false
+
+[logo]
+type = "spin2d"
+distro = "auto"
+effect = "static"
+spin_speed = 1.0
