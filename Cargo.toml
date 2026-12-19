@@ -3,7 +3,7 @@ name = "fetchy"
 version = "0.1.0"
 edition = "2021"
 description = "Blazing-fast, hyper-customizable cross-platform terminal fetch tool with 3D spinning distro logos, animations, images, and single-file TOML config"
-license = "MIT"
+license = "GPL-3.0-only"
 keywords = ["fetch", "neofetch", "fastfetch", "cli", "terminal"]
 categories = ["command-line-utilities"]
 

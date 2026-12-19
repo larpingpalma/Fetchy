@@ -1,88 +1,239 @@
 # Fetchy
 
-Blazing-fast, hyper-customizable cross-platform terminal fetch tool written in Rust — built for **Linux speed** (`/proc`, `/sys`, `/etc/os-release`, direct zero-subprocess package DB counting, scoped-thread parallelism) with full **Windows** and **macOS** support, driven by **one single TOML config file** where you can customize practically everything.
+[![Rust](https://img.shields.io/badge/Rust-2021-DEA584?logo=rust&logoColor=white)](https://www.rust-lang.org/)
+![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20macOS-FCC624?logo=linux&logoColor=black)
+![Config](https://img.shields.io/badge/Config-single%20TOML-5E5E5E)
+![Interface](https://img.shields.io/badge/Interface-terminal-2E7D32)
+![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue)
 
-## Highlights
+**A fast, minimalist system-info fetch tool in Rust — clean out of the box, customizable down to every detail from a single config file.**
 
-- **Minimalistic by Default, Infinitely Customizable in One File** (`~/.config/fetchy/config.toml` or `%APPDATA%\fetchy\config.toml`):
-  - Out of the box: clean borderless layout, flat 2D spinning distro logo, crisp text-only keys, and essential system info — zero visual bloat.
-  - Want more? Toggle borders, progress bars, Nerd Font icons, 2-column grids, custom color tags, shaders, images, animated GIFs, 3D logos, or custom shell commands all from one TOML file.
-  - **Live Config Hot-Reload**: edit and save `config.toml` while Fetchy is running and see your changes instantly!
-- **Spinning Logos, Animations & Images**:
-  - `spin2d` (default): clean flat 2D Y-axis spinning distro logo (or any custom ASCII art, with optional `backside_text`).
-  - `ascii`: 20+ built-in distro logos or custom `.txt` / inline ASCII with optional shaders (`static`, `gradient_wave`, `rainbow`, `pulse`, `glitch`, `sparkle`, `typewriter`).
-  - `image`: PNG / JPEG / WebP / BMP via **Kitty Graphics Protocol**, **Sixel**, **iTerm2 / WezTerm**, **TrueColor Half-Block (`▀`)**, **Braille**, or **ASCII**.
-  - `gif`: Native animated GIF playback inside your terminal!
-  - `frames`: Custom frame-by-frame ASCII animations from a folder, delimited file, or inline TOML array.
-  - `spin3d`, `donut`, `matrix`: opt-in 3D extruded spinning logos, spinning torus, and digital rain.
-- **Full Layout, Border & Theme Engine**:
-  - Logo positions: `left`, `right`, `top`, `bottom`, `none`.
-  - 1-column or 2-column dashboard layouts (`columns = 2`), custom padding/margins, auto key alignment.
-  - 9 border styles (`rounded`, `single`, `double`, `heavy`, `dashed`, `ascii`, `block`, `none`, `custom`), animated 2D gradient borders, templated border `title` & `footer`, and optional inner panel dividers.
-  - 10 curated built-in presets: `tokyo-night`, `catppuccin`, `nord`, `gruvbox`, `dracula`, `cyberpunk`, `minimal`, `retro-crt`, `compact`, `showcase`.
-- **Smooth Live Mode + Instant Static Mode**:
-  - Loops smoothly at 30–60 FPS with synchronized terminal output (`CSI ?2026h/l`), live-updating CPU%, RAM, Temp, Uptime, Battery, and Clock, plus interactive hotkeys.
-  - Pass `--static` (or set `animation.mode = "static"`) for an instant single-frame fetch.
+Fetchy prints your system specs beside a smooth 120 FPS spinning distro logo straight in the
+terminal. By default it stays borderless and uncluttered, reading directly from `/proc`,
+`/sys` and `/etc/os-release` on Linux (and native Win32 APIs / `sysctl` on Windows and macOS)
+in parallel threads so it starts in milliseconds. When you want to tweak the look, one
+`config.toml` controls everything: borders, layouts, colors, progress bars, custom commands,
+images, animated GIFs and logo modes.
 
-## Build & Install
+> **Built with AI assistance.** This project was "vibecoded": designed, implemented and
+> iterated through a conversation with Antigravity. It is a real, tested Rust CLI tool,
+> but it is also an experiment in what can be built that way — so read the code with that
+> in mind, and please open an issue if you find something odd.
+
+## Features
+
+- **Minimalist by default.** Borderless layout, aligned text-only keys, short title-width
+  divider, and a calm flat 2D spinning distro logo — no box clutter or noisy status bars
+  unless you turn them on.
+- **Fast native collection.** Runs enabled collectors in parallel via scoped threads and
+  skips anything you disable. Reads `/proc`, `/sys`, package databases and Win32
+  Registry/Toolhelp32 APIs directly instead of shelling out.
+- **One config file for everything.** Layout position, 1- or 2-column grids, 9 border styles,
+  gradients, progress bars, Nerd Font icons, inline `{#RRGGBB}` format tags, module order
+  and custom shell-command modules all live in a single `config.toml`.
+- **Live hot-reload at 120 FPS.** Runs smoothly in place with synchronized terminal output
+  (`CSI ?2026h/l`), refreshes dynamic stats (CPU, RAM, uptime, temp, battery) in the
+  background, and reloads `config.toml` automatically whenever you save it.
+- **Instant static mode.** Pass `--static` (or set `animation.mode = "static"`) to print a
+  single frame and return to your prompt immediately.
+- **20 built-in distros + media support.** Includes Arch, Ubuntu, Debian, Fedora, NixOS,
+  Gentoo, Manjaro, openSUSE, Alpine, Void, Mint, Pop!_OS, EndeavourOS, Kali, CachyOS,
+  Bazzite, Linux (Tux), Windows, macOS and Rust — plus PNG/JPEG/WebP images, animated GIFs
+  and custom ASCII frame animations.
+- **Curated presets.** Switch between 10 built-in looks (`minimal`, `tokyo-night`,
+  `catppuccin`, `nord`, `gruvbox`, `dracula`, `cyberpunk`, `retro-crt`, `compact`,
+  `showcase`) and override individual settings on top.
+
+## What it shows
+
+| Field | Source (Linux / Windows / macOS) |
+|---|---|
+| User & Host | `$USER` + `/proc/sys/kernel/hostname` / `USERNAME` + `host_name` |
+| OS | `PRETTY_NAME` & `ID` from `/etc/os-release` / OS version APIs |
+| Kernel | `/proc/sys/kernel/osrelease` / `WIN32_NT` / `Darwin` kernel version |
+| Uptime | `/proc/uptime` / native system uptime (updates live) |
+| Packages | Direct DB counting (`pacman`, `dpkg`, `apk`, `emerge`, `xbps`, `flatpak`, `snap`, `nix`, `scoop`, `choco`, `cargo`, `brew`) |
+| Shell | Parent process tree via `/proc/<pid>/stat` or Win32 Toolhelp32 (falls back to `$SHELL`) |
+| WM / DE | `XDG_CURRENT_DESKTOP`, `HYPRLAND_INSTANCE_SIGNATURE`, `SWAYSOCK`, `XDG_SESSION_TYPE` / `DWM` / `Quartz` |
+| Terminal | Terminal environment hints and parent process tree |
+| CPU | `/proc/cpuinfo` + `/proc/stat` live usage / `sysinfo` |
+| GPU | `/sys/class/drm` + `pci.ids` (`lspci` fallback) / Win32 Display Class registry / `system_profiler` |
+| Memory & Swap | `/proc/meminfo` / `sysinfo` (updates live) |
+| Disk | `statvfs` / `sysinfo` disks for `/` (or any configured mount) |
+| Battery & Temp | `/sys/class/power_supply` & `/sys/class/hwmon` (auto-hidden when absent) |
+
+Extra optional modules (`host`, `swap`, `display`, `de`, `temperature`, `loadavg`,
+`local_ip`, `locale`, `datetime`, `text`, `section`, `command`) can be added in `config.toml`.
+
+## Logo modes
+
+| Mode | What it renders |
+|---|---|
+| `spin2d` | Default — flat 2D Y-axis spinning distro logo or custom ASCII (optional `backside_text`) |
+| `ascii` | Classic distro or custom ASCII art with optional color shaders |
+| `image` | PNG / JPEG / WebP / BMP via Kitty, Sixel, iTerm2, Half-Block, Braille or ASCII |
+| `gif` | Animated GIF playback directly inside the terminal |
+| `frames` | Custom frame-by-frame ASCII animation from a folder, delimited file or inline array |
+| `spin3d` | Extruded Z-buffered 3D spinning logo (`braille`, `halfblock`, `blocks` or `ascii`) |
+| `donut` | Classic 3D spinning torus |
+| `matrix` | Falling digital rain masked to the distro silhouette |
+| `none` | Info panel only, no logo |
+
+## Requirements
+
+- **Rust 1.75 or newer** (`cargo` + `rustc`) to build from source
+- A TrueColor-capable terminal (Windows Terminal, Kitty, Alacritty, WezTerm, Ghostty, Foot,
+  Konsole, iTerm2, etc.) — falls back cleanly to 256-color, 16-color or `--no-color`
+- Optional: a **Nerd Font** if you enable `show_icons = true` in `config.toml`
+
+## Install
 
 ```bash
+git clone https://github.com/palma-ipa/Fetchy.git
+cd Fetchy
 cargo build --release
-# Binary is at target/release/fetchy (or target/release/fetchy.exe on Windows)
 ```
 
-Or install straight into `~/.cargo/bin`:
+The stripped release binary is written to `target/release/fetchy` (`target\release\fetchy.exe`
+on Windows). Put it on your `PATH`:
 
 ```bash
+# Linux / macOS
+sudo cp target/release/fetchy /usr/local/bin/
+
+# Or install directly via Cargo on any OS
 cargo install --path .
 ```
 
-## Quick Start
+## Usage
 
 ```bash
-# Run Fetchy (live spinning 3D logo by default)
+# Default: minimalist layout with 120 FPS spinning logo
 fetchy
 
-# Generate your fully documented single-file config.toml
-fetchy --init-config
-
-# Instant static single frame (fastest)
+# Single static frame and exit immediately
 fetchy --static
 
-# Preview any distro logo without switching OS (or press [ / ] live!)
+# Preview any built-in distro logo without switching OS
 fetchy --icon arch
 fetchy --icon nixos
 fetchy --icon fedora
 
-# Try different presets, distros, and logo modes on the fly
-fetchy --preset cyberpunk --icon arch --render-mode braille
-fetchy --preset showcase --distro nixos
-fetchy --logo donut --preset dracula
-fetchy --logo matrix --distro debian
-fetchy --logo spin2d --distro fedora
+# Try presets, logo modes, or custom media
+fetchy --preset cyberpunk --icon arch
+fetchy --preset showcase --icon nixos
+fetchy --logo spin3d --icon gentoo
 fetchy --image ./avatar.png
-fetchy --gif ./cool.gif
+fetchy --gif ./anim.gif
 
-# Inspect all built-in options
-fetchy --list-presets
+# Generate your documented starter config.toml
+fetchy --init-config
+
+# Inspect built-in options or benchmark speed (µs breakdown)
 fetchy --list-distros
+fetchy --list-presets
 fetchy --list-modules
-
-# Benchmark per-module collection & frame compose speed (µs)
 fetchy --benchmark
 ```
 
-## Interactive Live Controls
+## Configuration
+
+Run `fetchy --init-config` to generate a fully commented configuration file at:
+
+- **Linux / macOS:** `~/.config/fetchy/config.toml`
+- **Windows:** `%APPDATA%\fetchy\config.toml` (also checks `~/.config/fetchy/config.toml` if present)
+
+Every field has a sensible default, so a custom config only needs the lines you want to
+change. For example:
+
+```toml
+[general]
+preset = "catppuccin"
+show_icons = true
+
+[animation]
+mode = "loop"
+fps = 120
+
+[logo]
+type = "spin2d"
+distro = "arch"
+effect = "gradient_wave"
+
+[[modules]]
+type = "memory"
+format = "{used} / {total} ({percent}%) {bar}"
+```
+
+See [examples/config.toml](examples/config.toml) or run `fetchy --dump-config` to inspect the
+full schema. Edit and save `config.toml` while Fetchy is running in live mode and changes
+reload automatically.
+
+## Controls
 
 While running in live loop mode:
 
 | Key | Action |
 |---|---|
-| `q` / `Esc` / `Enter` / `Ctrl+C` | Exit cleanly (leaving final frame) |
+| `q` / `Esc` / `Enter` / `Ctrl+C` | Quit (leaves a clean final frame) |
 | `Space` | Pause / resume animation |
-| `t` | Cycle through all 10 built-in themes/presets |
-| `m` | Cycle logo modes (`spin3d`, `spin2d`, `ascii`, `donut`, `matrix`, `frames`) |
 | `[` / `]` or `←` / `→` | Cycle through all 20 built-in distro logos |
-| `d` | Cycle 3D detail rasterizer (`braille`, `halfblock`, `blocks`, `ascii`) |
+| `m` | Cycle logo modes (`spin2d`, `ascii`, `spin3d`, `donut`, `matrix`, `frames`) |
+| `t` | Cycle through all 10 built-in themes/presets |
 | `b` | Cycle border styles |
+| `d` | Cycle 3D rasterizers (`braille`, `halfblock`, `blocks`, `ascii`) |
 | `r` | Force reload `config.toml` |
+
+## Run the tests
+
+```bash
+cargo test
+```
+
+The test suite verifies CLI parsing (including `--icon`), starter `config.toml` round-trip
+parsing, exact border-width alignment across all 10 presets, rendering across all 20 distros
+and 6 logo modes, all layout/border/column combinations, and all 6 image protocols against a
+programmatically generated PNG.
+
+## Project layout
+
+```text
+.
+├── Cargo.toml                  Dependencies and LTO release profile
+├── examples/
+│   └── config.toml             Minimal starter config example
+└── src/
+    ├── main.rs                 CLI entrypoint, subcommands, benchmark and tests
+    ├── cli.rs                  Clap flags and overrides
+    ├── color.rs                TrueColor / 256 / 16 ANSI engine, 2D gradients, visible width
+    ├── config/
+    │   ├── mod.rs              TOML schema, recursive preset merge, starter generator
+    │   └── presets.rs          10 built-in theme and layout presets
+    ├── logo/
+    │   ├── mod.rs              Cached logo engine dispatcher
+    │   ├── distros.rs          20 built-in distro ASCII logos, palettes and 3D masks
+    │   ├── spin2d.rs           Centered flat 2D Y-axis spinning ASCII renderer
+    │   ├── spin3d.rs           Z-buffered 3D extruded logo rasterizer
+    │   ├── effects.rs          Color shaders, 3D donut and matrix digital rain
+    │   ├── image_render.rs     Kitty, Sixel, iTerm2, Half-Block, Braille and GIF renderer
+    │   └── frames.rs           Custom frame-by-frame ASCII animation loader
+    ├── modules/
+    │   ├── mod.rs              28 module evaluators, inline template and color-tag engine
+    │   └── bars.rs             Progress bars and threshold/gradient gauges
+    ├── render/
+    │   ├── mod.rs              Layout compositor (left/right/top/bottom, 1-2 columns)
+    │   ├── border.rs           9 box-drawing styles with animated 2D gradient borders
+    │   └── loop_runner.rs      120 FPS flicker-free loop, hot-reload and live hotkeys
+    └── sys/
+        ├── mod.rs              Parallel scoped-thread collector and live delta refresher
+        ├── linux.rs            Direct /proc, /sys, /etc/os-release and package DB readers
+        ├── windows.rs          Direct Win32 Registry & Toolhelp32 process-tree collectors
+        ├── macos.rs            macOS sysctl, Homebrew and system collectors
+        └── common.rs           Shared local-IP socket lookup and formatters
+```
+
+## License
+
+This project is licensed under the **GNU General Public License v3.0**. You may use, modify
+and distribute it under the terms of that license; derivative works must also be released
+under GPL-3.0. See [LICENSE](LICENSE) for the full text.
